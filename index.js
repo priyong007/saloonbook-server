@@ -18,6 +18,11 @@ app.use(cors());
 
 const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.vmdfl6j.mongodb.net/`);
 
+const myLogger = (req, res, next) => {
+    console.log('now hitting api', req.url, req.headers)
+    next();
+}
+
 
 export async function connectToMongoDB() {
   try {
@@ -32,6 +37,7 @@ export async function connectToMongoDB() {
 const mongoClient = await connectToMongoDB();
 const database = mongoClient.db('salonbookDb');
 const users = database.collection('user');
+const sessions = database.collection('session');
 const services = database.collection('services');
 const appointments = database.collection('appointments')
 const payments = database.collection('payments')
@@ -40,11 +46,110 @@ app.get('/', (req, res) => {
   res.send('Hello saloon server World!')
 })
 
+const verifyToken = async (req, res, next) =>{
+      const authHeader = req.headers.authorization;
+      if (!authHeader) {
+        res.status(401).send({ message: 'Unauthorized' });
+        return;
+}
+
+ const token = authHeader.split(' ')[1];
+    if (!token) {
+        res.status(401).send({ message: 'Unauthorized' });
+        return;
+    }
+
+      const query = { token };
+    const session = await sessions.findOne(query);
+    if (!session) {
+        res.status(401).send({ message: 'Unauthorized' });
+        return;
+    }
+
+    const userId = session.userId;
+
+    const userQuery = { _id: new ObjectId(userId) };
+    const user = await users.findOne(userQuery);
+    if (!user) {
+        res.status(401).send({ message: 'Unauthorized' });
+        return;
+    }
+
+    req.user = user;
+    next();
+}
+
+
+// user related
 app.get('/users', async (req, res) => {
   const cursor = users.find({});
   const result = await cursor.toArray();
   res.send(result);
 })
+
+app.get('/users/:userId', async(req, res) =>{
+    const id = req.params.id;
+    const query = { _id: new ObjectId(id) };
+    const result = await users.findOne(query, { userId });
+    res.send(result);
+})
+
+
+app.patch('/users/:id/role', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { role } = req.body;
+
+    // Validate role
+    if (!['admin', 'customer'].includes(role)) {
+      return res.status(400).send({
+        success: false,
+        message: 'Invalid user role',
+      });
+    }
+
+    // Validate MongoDB ID
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({
+        success: false,
+        message: 'Invalid user ID',
+      });
+    }
+
+    const query = {
+      _id: new ObjectId(id),
+    };
+
+    const updatedDoc = {
+      $set: {
+        role: role,
+      },
+    };
+
+    const result = await users.updateOne(query, updatedDoc);
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: 'User not found',
+      });
+    }
+
+    res.send({
+      success: true,
+      message: 'User role updated successfully',
+      modifiedCount: result.modifiedCount,
+    });
+
+  } catch (error) {
+    console.error('Role update error:', error);
+
+    res.status(500).send({
+      success: false,
+      message: 'Internal server error',
+    });
+  }
+});
 
 // services related api
 
@@ -163,7 +268,8 @@ app.delete('/services/:id', async (req, res) => {
 
 
 
-app.get('/my-appointments', async (req, res) => {
+app.get('/my-appointments',myLogger,verifyToken, async (req, res) => {
+  console.log("My appointments API called!");
     try {
         const userId = req.query.userId;
 
@@ -434,6 +540,41 @@ app.post('/payments/checkout-varify', async (req, res) => {
   }
 });
 
+// admin retaled api
+
+
+app.get('/admin/appointments', myLogger, verifyToken, async (req, res) => {
+  try {
+    // Check admin role
+    if (req.user.role !== 'admin') {
+      return res.status(403).send({
+        success: false,
+        message: "Admin access required"
+      });
+    }
+
+    // Get all appointments
+    const result = await appointments
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+
+    console.log("Admin appointments:", result);
+
+    return res.send({
+      success: true,
+      result
+    });
+
+  } catch (error) {
+    console.error("Admin appointments error:", error);
+
+    return res.status(500).send({
+      success: false,
+      message: "Failed to fetch appointments"
+    });
+  }
+});
 
 
 
