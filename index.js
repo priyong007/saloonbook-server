@@ -19,8 +19,8 @@ app.use(cors());
 const client = new MongoClient(`mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASSWORD}@cluster0.vmdfl6j.mongodb.net/`);
 
 const myLogger = (req, res, next) => {
-    console.log('now hitting api', req.url, req.headers)
-    next();
+  console.log('now hitting api', req.url, req.headers)
+  next();
 }
 
 
@@ -46,37 +46,37 @@ app.get('/', (req, res) => {
   res.send('Hello saloon server World!')
 })
 
-const verifyToken = async (req, res, next) =>{
-      const authHeader = req.headers.authorization;
-      if (!authHeader) {
-        res.status(401).send({ message: 'Unauthorized' });
-        return;
-}
+const verifyToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) {
+    res.status(401).send({ message: 'Unauthorized' });
+    return;
+  }
 
- const token = authHeader.split(' ')[1];
-    if (!token) {
-        res.status(401).send({ message: 'Unauthorized' });
-        return;
-    }
+  const token = authHeader.split(' ')[1];
+  if (!token) {
+    res.status(401).send({ message: 'Unauthorized' });
+    return;
+  }
 
-      const query = { token };
-    const session = await sessions.findOne(query);
-    if (!session) {
-        res.status(401).send({ message: 'Unauthorized' });
-        return;
-    }
+  const query = { token };
+  const session = await sessions.findOne(query);
+  if (!session) {
+    res.status(401).send({ message: 'Unauthorized' });
+    return;
+  }
 
-    const userId = session.userId;
+  const userId = session.userId;
 
-    const userQuery = { _id: new ObjectId(userId) };
-    const user = await users.findOne(userQuery);
-    if (!user) {
-        res.status(401).send({ message: 'Unauthorized' });
-        return;
-    }
+  const userQuery = { _id: new ObjectId(userId) };
+  const user = await users.findOne(userQuery);
+  if (!user) {
+    res.status(401).send({ message: 'Unauthorized' });
+    return;
+  }
 
-    req.user = user;
-    next();
+  req.user = user;
+  next();
 }
 
 
@@ -87,11 +87,11 @@ app.get('/users', async (req, res) => {
   res.send(result);
 })
 
-app.get('/users/:userId', async(req, res) =>{
-    const id = req.params.id;
-    const query = { _id: new ObjectId(id) };
-    const result = await users.findOne(query, { userId });
-    res.send(result);
+app.get('/users/:userId', async (req, res) => {
+  const id = req.params.id;
+  const query = { _id: new ObjectId(id) };
+  const result = await users.findOne(query, { userId });
+  res.send(result);
 })
 
 
@@ -155,69 +155,69 @@ app.patch('/users/:id/role', async (req, res) => {
 
 
 app.get('/services', async (req, res) => {
-    const query = {};
+  const query = {};
 
-    // Search by name
-    if (req.query.name) {
-        query.name = {
-            $regex: req.query.name,
-            $options: 'i'
-        };
-    }
-
-    // Category filter
-    if (req.query.category) {
-        query.category = {
-            $regex: `^${req.query.category}$`,
-            $options: 'i'
-        };
-    }
-
-    // Price filter
-    if (req.query.price === 'under-500') {
-        query.price = { $lt: 500 };
-    }
-    else if (req.query.price === '500-1000') {
-        query.price = { $gte: 500, $lte: 1000 };
-    }
-    else if (req.query.price === '1000-2000') {
-        query.price = { $gte: 1000, $lte: 2000 };
-    }
-    else if (req.query.price === 'over-2000') {
-        query.price = { $gt: 2000 };
-    }
-
-    // Duration filter
-    if (req.query.duration === 'under-30') {
-        query.duration = { $lt: 30 };
-    }
-    else if (req.query.duration === '30-60') {
-        query.duration = { $gte: 30, $lte: 60 };
-    }
-    else if (req.query.duration === '60-90') {
-        query.duration = { $gte: 60, $lte: 90 };
-    }
-    else if (req.query.duration === 'over-90') {
-        query.duration = { $gt: 90 };
-    }
-
-    // Sort
-    const sortOptions = {
-        newest: { createdAt: -1 },
-        'price-asc': { price: 1 },
-        'price-desc': { price: -1 },
-        'duration-asc': { duration: 1 },
-        'duration-desc': { duration: -1 }
+  // Search by name
+  if (req.query.name) {
+    query.name = {
+      $regex: req.query.name,
+      $options: 'i'
     };
+  }
 
-    const sort = sortOptions[req.query.sort] || sortOptions.newest;
+  // Category filter
+  if (req.query.category) {
+    query.category = {
+      $regex: `^${req.query.category}$`,
+      $options: 'i'
+    };
+  }
 
-    const result = await services
-        .find(query)
-        .sort(sort)
-        .toArray();
+  // Price filter
+  if (req.query.price === 'under-500') {
+    query.price = { $lt: 500 };
+  }
+  else if (req.query.price === '500-1000') {
+    query.price = { $gte: 500, $lte: 1000 };
+  }
+  else if (req.query.price === '1000-2000') {
+    query.price = { $gte: 1000, $lte: 2000 };
+  }
+  else if (req.query.price === 'over-2000') {
+    query.price = { $gt: 2000 };
+  }
 
-    res.send(result);
+  // Duration filter
+  if (req.query.duration === 'under-30') {
+    query.duration = { $lt: 30 };
+  }
+  else if (req.query.duration === '30-60') {
+    query.duration = { $gte: 30, $lte: 60 };
+  }
+  else if (req.query.duration === '60-90') {
+    query.duration = { $gte: 60, $lte: 90 };
+  }
+  else if (req.query.duration === 'over-90') {
+    query.duration = { $gt: 90 };
+  }
+
+  // Sort
+  const sortOptions = {
+    newest: { createdAt: -1 },
+    'price-asc': { price: 1 },
+    'price-desc': { price: -1 },
+    'duration-asc': { duration: 1 },
+    'duration-desc': { duration: -1 }
+  };
+
+  const sort = sortOptions[req.query.sort] || sortOptions.newest;
+
+  const result = await services
+    .find(query)
+    .sort(sort)
+    .toArray();
+
+  res.send(result);
 });
 
 
@@ -268,39 +268,39 @@ app.delete('/services/:id', async (req, res) => {
 
 
 
-app.get('/my-appointments',myLogger,verifyToken, async (req, res) => {
+app.get('/my-appointments', myLogger, verifyToken, async (req, res) => {
   console.log("My appointments API called!");
-    try {
-        const userId = req.query.userId;
+  try {
+    const userId = req.query.userId;
 
-        if (!userId) {
-            return res.status(400).send({
-                success: false,
-                message: "User ID is required"
-            });
-        }
-
-        const query = {
-            userId: userId
-        };
-
-        const result = await appointments
-            .find(query)
-            .toArray();
-
-        res.send({
-            success: true,
-            result
-        });
-
-    } catch (error) {
-        console.error(error);
-
-        res.status(500).send({
-            success: false,
-            message: "Failed to fetch appointments"
-        });
+    if (!userId) {
+      return res.status(400).send({
+        success: false,
+        message: "User ID is required"
+      });
     }
+
+    const query = {
+      userId: userId
+    };
+
+    const result = await appointments
+      .find(query)
+      .toArray();
+
+    res.send({
+      success: true,
+      result
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to fetch appointments"
+    });
+  }
 });
 
 
@@ -311,12 +311,12 @@ app.get('/my-appointments',myLogger,verifyToken, async (req, res) => {
 app.post('/appointments', async (req, res) => {
   try {
     const appointmentData = {
-  ...req.body,
-  status: "pending",
-  appointmentStatus: "pending",
-  paymentStatus: "unpaid",
-  createdAt: new Date(),
-};
+      ...req.body,
+      status: "pending",
+      appointmentStatus: "pending",
+      paymentStatus: "unpaid",
+      createdAt: new Date(),
+    };
 
     const result = await appointments.insertOne(appointmentData);
 
@@ -419,6 +419,57 @@ app.patch('/appointments/:id/cancel', async (req, res) => {
   }
 });
 
+
+// appointment approve
+
+
+app.patch('/appointments/:id/approve', async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!ObjectId.isValid(id)) {
+      return res.status(400).send({
+        success: false,
+        message: "Invalid appointment ID",
+      });
+    }
+
+    const result = await appointments.updateOne(
+      {
+        _id: new ObjectId(id),
+        appointmentStatus: "pending",
+      },
+      {
+        $set: {
+          status: "confirmed",
+          appointmentStatus: "confirmed",
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "Pending appointment not found",
+      });
+    }
+
+    res.send({
+      success: true,
+      message: "Appointment approved successfully",
+    });
+
+  } catch (error) {
+    console.error(error);
+
+    res.status(500).send({
+      success: false,
+      message: "Failed to approve appointment",
+    });
+  }
+});
+
 //payment related api
 
 
@@ -436,7 +487,7 @@ app.post('/payments/checkout-varify', async (req, res) => {
 
     // 2. Retrieve session from Stripe
     const session = await stripe.checkout.sessions.retrieve(sessionId);
-
+console.log(session, 'session')
     const {
       status,
       payment_status,
@@ -474,13 +525,37 @@ app.post('/payments/checkout-varify', async (req, res) => {
     // 5. Check duplicate payment
     const existingPayment = await payments.findOne({ sessionId });
 
+    // if (existingPayment) {
+    //   return res.send({
+    //     success: true,
+    //     message: 'Payment already verified',
+    //     payment: existingPayment,
+    //   });
+    // }
+
+
     if (existingPayment) {
-      return res.send({
-        success: true,
-        message: 'Payment already verified',
-        payment: existingPayment,
-      });
-    }
+  const appointment = await appointments.findOne({
+    _id: new ObjectId(metadata.appointmentId),
+    userId: metadata.userId,
+  });
+
+  return res.send({
+    success: true,
+    message: 'Payment already verified',
+    payment: existingPayment,
+
+    appointment: appointment
+      ? {
+          serviceName: appointment.serviceName,
+          userName: appointment.userName,
+          appointmentDate: appointment.appointmentDate,
+          appointmentTime: appointment.appointmentTime,
+        }
+      : null,
+  });
+}
+
 
     // 6. Find appointment
     const appointment = await appointments.findOne({
@@ -495,7 +570,19 @@ app.post('/payments/checkout-varify', async (req, res) => {
       });
     }
 
-    // 7. Save payment information
+
+    // 7 Check appointment eligibility
+    if (
+      appointment.appointmentStatus !== 'confirmed' ||
+      appointment.paymentStatus !== 'unpaid'
+    ) {
+      return res.status(400).send({
+        success: false,
+        message: 'Appointment is not eligible for payment',
+      });
+    }
+
+    // 8. Save payment information
     const payment = {
       sessionId,
       status,
@@ -509,11 +596,13 @@ app.post('/payments/checkout-varify', async (req, res) => {
 
     const result = await payments.insertOne(payment);
 
-    // 8. Update appointment payment status
+    // 9. Update appointment payment status
     await appointments.updateOne(
       {
         _id: new ObjectId(metadata.appointmentId),
         userId: metadata.userId,
+        appointmentStatus: 'confirmed',
+        paymentStatus: 'unpaid',
       },
       {
         $set: {
@@ -524,11 +613,18 @@ app.post('/payments/checkout-varify', async (req, res) => {
       }
     );
 
-    return res.send({
-      success: true,
-      message: 'Payment verified successfully',
-      paymentId: result.insertedId,
-    });
+   return res.send({
+  success: true,
+  message: 'Payment verified successfully',
+  paymentId: result.insertedId,
+
+  appointment: {
+    serviceName: appointment.serviceName,
+    userName: appointment.userName,
+    appointmentDate: appointment.appointmentDate,
+    appointmentTime: appointment.appointmentTime,
+  },
+});
 
   } catch (error) {
     console.error('Payment verification error:', error);
@@ -576,9 +672,108 @@ app.get('/admin/appointments', myLogger, verifyToken, async (req, res) => {
   }
 });
 
+// stripe checkout appointment
 
+app.post('/payments/create-checkout-session', verifyToken, async (req, res) => {
+  try {
+    const { appointmentId } = req.body;
+
+    // 1. Validate appointment ID
+    if (!ObjectId.isValid(appointmentId)) {
+      return res.status(400).send({
+        success: false,
+        message: 'Invalid appointment ID',
+      });
+    }
+
+    // 2. Get logged-in user from verified token
+    const userId = req.user._id.toString();
+
+    // 3. Find appointment belonging to this user
+    const appointment = await appointments.findOne({
+      _id: new ObjectId(appointmentId),
+      userId: userId,
+    });
+
+    if (!appointment) {
+      return res.status(404).send({
+        success: false,
+        message: 'Appointment not found',
+      });
+    }
+
+    // 4. Check appointment status
+    if (
+      appointment.appointmentStatus !== 'confirmed' ||
+      appointment.paymentStatus !== 'unpaid'
+    ) {
+      return res.status(400).send({
+        success: false,
+        message: 'Appointment is not eligible for payment',
+      });
+    }
+
+    // 5. Validate price
+    const price = Number(appointment.price);
+
+    if (!Number.isFinite(price) || price <= 0) {
+      return res.status(400).send({
+        success: false,
+        message: 'Invalid appointment price',
+      });
+    }
+
+    // 6. Create Stripe Checkout Session
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+
+      line_items: [
+        {
+          price_data: {
+            currency: 'bdt',
+            product_data: {
+              name: appointment.serviceName,
+            },
+            unit_amount: Math.round(price * 100),
+          },
+          quantity: 1,
+        },
+      ],
+
+      mode: 'payment',
+
+      // IMPORTANT: Save appointment information in Stripe
+      metadata: {
+        appointmentId: appointment._id.toString(),
+        userId: userId,
+      },
+
+      success_url:
+         `http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}&appointmentId=${appointment._id}`,
+
+      cancel_url:
+        `http://localhost:3000/payment?appointmentId=${appointmentId}`,
+    });
+
+    // 7. Send Stripe checkout URL
+    return res.send({
+      success: true,
+      url: session.url,
+      sessionId: session.id,
+    });
+
+  } catch (error) {
+    console.error('Create checkout session error:', error);
+
+    return res.status(500).send({
+      success: false,
+      message: 'Failed to create checkout session',
+    });
+  }
+});
 
 
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`)
 })
+
