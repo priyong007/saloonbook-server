@@ -749,10 +749,10 @@ app.post('/payments/create-checkout-session', verifyToken, async (req, res) => {
       },
 
       success_url:
-         `http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}&appointmentId=${appointment._id}`,
+         `${process.env.CLIENT_URL}/payment/success?session_id={CHECKOUT_SESSION_ID}&appointmentId=${appointment._id}`,
 
       cancel_url:
-        `http://localhost:3000/payment?appointmentId=${appointmentId}`,
+        `${process.env.CLIENT_URL}/payment?appointmentId=${appointmentId}`,
     });
 
     // 7. Send Stripe checkout URL
@@ -773,7 +773,53 @@ app.post('/payments/create-checkout-session', verifyToken, async (req, res) => {
 });
 
 
+// profile update api
+
+app.patch("/users/profile", verifyToken, async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { name, phone, image } = req.body;
+
+    const updateData = {};
+
+    if (name !== undefined) updateData.name = name;
+    if (phone !== undefined) updateData.phone = phone;
+    if (image !== undefined) updateData.image = image;
+
+    if (Object.keys(updateData).length === 0) {
+      return res.status(400).send({
+        success: false,
+        message: "No profile information provided",
+      });
+    }
+
+    const result = await usersCollection.updateOne(
+      { _id: new ObjectId(userId) },
+      { $set: updateData }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.status(404).send({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    res.send({
+      success: true,
+      message: "Profile updated successfully",
+    });
+  } catch (error) {
+    res.status(500).send({
+      success: false,
+      message: "Failed to update profile",
+    });
+  }
+});
+
+
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`)
 })
 
+export default app;
